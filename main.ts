@@ -13,7 +13,7 @@
 //
 // Entry filter (all from the per-mint tape we accumulate):
 //   - coin at least ~900 slots old, real reserves 8..70 SOL (deep
-//     enough that a 0.04 SOL stake is a small share, young enough that
+//     enough that a 0.06 SOL stake is a small share, young enough that
 //     the move is not finished);
 //   - last price 1.25x..3.0x the earliest tape price and at least 90%
 //     of the tape high (rising, not yet vertical, not rolling over);
@@ -23,13 +23,23 @@
 //   - spark buy rate per slot at least 2.5x the buy rate of the
 //     preceding 240 slots (acceleration against its own baseline,
 //     so a coin that was always busy does not qualify).
-// One entry per mint, never averaged, stake 0.04 SOL capped at 0.8%
+// One entry per mint, never averaged, stake 0.06 SOL capped at 0.8%
 // of real reserves (inside the 1% order cap, so the order is not
-// rejected for size and our own print stays small).
+// rejected for size and our own print stays small). Stake revised up
+// from 0.04 after a smoke run: at the 8 SOL reserve floor the 0.8%
+// cap is 0.064 SOL so 0.06 still fits, and 4 positions expose at most
+// 0.24 SOL of the 10 SOL capital — the -12% stop bounds a full-book
+// loss near 0.3% of capital, far inside the 50% drawdown guardrail,
+// while a winning ignition now pays half again as much.
 //
 // Exits: -12% stop (ignition that fails usually unwinds fast), half
-// sold at 1.55x to bank the move, then an 11% trailing stop armed at
-// +18%; a sharp negative flow burst exits early only before the trail
+// sold at 1.45x to bank the move (revised down from 1.55x: bonding-
+// curve runs retrace within minutes, and 1.45x still clears curve
+// fees both ways with ~40% on the banked half), then a 9% trailing
+// stop armed at +18% (tightened from 11%: with 2-slot fill latency a
+// wider giveback routinely fills well below its trigger, giving back
+// more of a move that has already proven itself); a sharp negative
+// flow burst exits early only before the trail
 // arms; a 1500-slot time stop keeps nothing stale. At most 4 main
 // positions at once, inside the 5-position cap.
 //
@@ -69,14 +79,14 @@ const MAX_TOP_SHARE = 0.3;
 const MIN_SPARK_NET_SOL = 1.2;
 const MAX_SELL_SHARE = 0.25;
 const MIN_ACCELERATION = 2.5;
-const STAKE_SOL = 0.04;
+const STAKE_SOL = 0.06; // revised up from 0.04; see header sizing note
 const BUY_SLIPPAGE_BPS = 1500;
 
 // Exits.
 const STOP_RATIO = 0.88;
-const HALF_AT = 1.55;
+const HALF_AT = 1.45; // revised down from 1.55: bank half before the retrace
 const TRAIL_ARM = 1.18;
-const TRAIL_GIVEBACK = 0.11;
+const TRAIL_GIVEBACK = 0.09; // revised down from 0.11: latency eats wide trails
 const FLOW_WINDOW = 20;
 const FLOW_EXIT_SOL = -1.5;
 const MAX_HOLD_SLOTS = 1500;
